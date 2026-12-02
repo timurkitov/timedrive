@@ -4,28 +4,30 @@ import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const svg = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
+const art = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
 const out = (name) => new URL(`../public/${name}`, import.meta.url);
 
-// iOS rounds the corners itself and Android masks them, so those versions
-// get a square background; maskable also keeps the art in the safe middle.
-const square = svg.replace('rx="112"', 'rx="0"');
+// The plain icons keep the rounded calendar on a transparent ground. iOS fills
+// transparency with black and Android masks the edges, so those versions get
+// an opaque square with the calendar scaled into the safe middle.
+const plain = (size) => svg.replace('<svg ', `<svg width="${size}" height="${size}" `);
+const square = (size, scale) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">` +
+  `<rect width="1024" height="1024" fill="#f4f5f7"/>` +
+  `<g transform="translate(512 530) scale(${scale}) translate(-512 -512)">${art}</g></svg>`;
 const jobs = [
-  { name: 'icon-192.png', size: 192, art: svg, pad: 0 },
-  { name: 'icon-512.png', size: 512, art: svg, pad: 0 },
-  { name: 'apple-touch-icon.png', size: 180, art: square, pad: 0 },
-  { name: 'icon-maskable-512.png', size: 512, art: square, pad: 0.1 },
+  { name: 'icon-192.png', size: 192, svg: plain(192), transparent: true },
+  { name: 'icon-512.png', size: 512, svg: plain(512), transparent: true },
+  { name: 'apple-touch-icon.png', size: 180, svg: square(180, 0.86), transparent: false },
+  { name: 'icon-maskable-512.png', size: 512, svg: square(512, 0.72), transparent: false },
 ];
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
-for (const { name, size, art, pad } of jobs) {
-  await page.setViewportSize({ width: size, height: size });
-  const inner = Math.round(size * (1 - 2 * pad));
-  await page.setContent(
-    `<html><body style="margin:0;background:${pad ? '#e9740f' : 'transparent'};display:grid;place-items:center;width:${size}px;height:${size}px">
-     <div style="width:${inner}px;height:${inner}px">${art.replace('<svg ', `<svg width="${inner}" height="${inner}" `)}</div></body></html>`,
-  );
-  await page.screenshot({ path: out(name).pathname.replace(/^\/(\w:)/, '$1'), omitBackground: !pad });
-  console.log('wrote', name);
+for (const job of jobs) {
+  await page.setViewportSize({ width: job.size, height: job.size });
+  await page.setContent(`<html><body style="margin:0;background:transparent">${job.svg}</body></html>`);
+  await page.screenshot({ path: out(job.name).pathname.replace(/^\/(\w:)/, '$1'), omitBackground: job.transparent });
+  console.log('wrote', job.name);
 }
 await browser.close();

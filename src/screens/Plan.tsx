@@ -145,7 +145,7 @@ export function Plan({ data }: { data: AllData }) {
           </section>
         )}
 
-        <Card title={t.rigidTasks}>
+        <Card title={t.rigidTasks} tone="rigid">
           {rigid.map((task) => (
             <TaskRow key={task.id} task={task} showDate={mode === 'week'} onOpen={open} />
           ))}
@@ -156,7 +156,7 @@ export function Plan({ data }: { data: AllData }) {
           )}
         </Card>
 
-        <Card title={t.flexibleTasks}>
+        <Card title={t.flexibleTasks} tone="flexible">
           {flexible.map((task) => (
             <TaskRow key={task.id} task={task} showDate={mode === 'week'} onOpen={open} />
           ))}
@@ -168,7 +168,7 @@ export function Plan({ data }: { data: AllData }) {
         </Card>
 
         {mode === 'day' && (
-          <Card title={t.dailyTasks}>
+          <Card title={t.dailyTasks} tone="daily">
             {daily.map(({ item, done }) => (
               <div key={item.id} className={`row${done ? ' done' : ''}`}>
                 <Check checked={done} onChange={(v) => void toggleDaily(item.id, day, v)} label={item.title} />

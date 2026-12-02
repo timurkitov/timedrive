@@ -1,9 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { IconCheck } from './icons';
 
-export function Card({ title, hint, children, action }: { title?: ReactNode; hint?: ReactNode; children?: ReactNode; action?: ReactNode }) {
+export function Card({ title, hint, children, action, tone }: { title?: ReactNode; hint?: ReactNode; children?: ReactNode; action?: ReactNode; tone?: 'rigid' | 'flexible' | 'daily' }) {
   return (
-    <section className="card">
+    <section className={tone ? `card card-${tone}` : 'card'}>
       {title && (
         <header className="card-head">
           <h2>{title}</h2>
